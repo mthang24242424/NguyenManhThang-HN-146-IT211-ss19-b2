@@ -1,0 +1,74 @@
+PHAN 1 - PHAN TICH LOGIC
+
+Doan code InsecureTokenService co hai loi bao mat nghiem trong trong cach tao
+va xac thuc JWT.
+
+1. Loi hardcode secret key
+
+Code hien tai khai bao truc tiep khoa bi mat trong ma nguon:
+
+private static final String HARDCODED_SECRET_KEY = "ThisIsAVerySecretKeyButItsHardcodedAndTooShort";
+
+Secret key la thanh phan quan trong nhat de ky va xac thuc JWT. Neu key nay bi
+lo, bat ky ai cung co the tao token moi voi subject tuy y, vi du "admin", roi
+ky token bang dung secret key do. Khi server validate token, chu ky hop le nen
+token gia mao van duoc chap nhan.
+
+Kich ban tan cong:
+- Ke tan cong doc duoc ma nguon tu repository, file build, log, may chu bi lo,
+  hoac reverse-engineering ung dung.
+- Ke tan cong lay duoc HARDCODED_SECRET_KEY.
+- Ke tan cong tu tao JWT co subject la "admin" hoac nguoi dung co dac quyen cao.
+- Server khong phan biet duoc token do voi token hop le vi chu ky duoc tao bang
+  dung secret key.
+
+Hau qua:
+- Mat toan ven co che xac thuc.
+- Ke tan cong co the mao danh nguoi dung khac.
+- Co the thuc hien lenh giao dich chung khoan trai phep.
+- Co the truy cap thong tin tai khoan, lich su giao dich va tai san cua nguoi
+  dung.
+
+Giai phap:
+- Khong hardcode secret key trong source code.
+- Lay secret key tu bien moi truong, vi du JWT_SECRET_KEY.
+- Secret key can du dai va du phuc tap. Voi HS256, secret nen co it nhat 32 byte
+  tuong duong 256 bit.
+
+2. Loi thoi gian song Access Token qua dai
+
+Code hien tai cau hinh:
+
+private static final long ACCESS_TOKEN_EXPIRATION_DAYS = 30;
+
+Sau do token duoc tao voi thoi diem het han:
+
+Instant expiry = now.plus(ACCESS_TOKEN_EXPIRATION_DAYS, ChronoUnit.DAYS);
+
+Dieu nay lam Access Token co hieu luc trong 30 ngay. Access Token la token duoc
+gui kem moi request de truy cap tai nguyen bao ve, nen neu token bi danh cap,
+ke tan cong co the su dung token do trong mot khoang thoi gian rat dai.
+
+Kich ban tan cong:
+- Token bi lo qua may nguoi dung bi nhiem ma doc, XSS, log, proxy, thiet bi cong
+  cong hoac ket noi khong an toan.
+- Ke tan cong dung token bi danh cap de goi API giao dich.
+- Vi token con hieu luc 30 ngay, he thong co mot "cua so khai thac" rat lon.
+
+Hau qua:
+- Tang thoi gian ke tan cong co the truy cap trai phep.
+- Kho phat hien va ngan chan kip thoi neu khong co co che thu hoi token.
+- Trong he thong chung khoan, rui ro co the dan toi dat lenh sai trai phep,
+  ro ri du lieu tai chinh va thiet hai tai san.
+
+Giai phap:
+- Doi thoi gian het han tu ngay sang phut.
+- Su dung ACCESS_TOKEN_EXPIRATION_MINUTES = 15.
+- Tao expiry bang now.plus(15, ChronoUnit.MINUTES) hoac TimeUnit.MINUTES.toMillis(15).
+
+Ket luan:
+
+Nguyen nhan goc re la token duoc ky bang secret key nam san trong ma nguon va co
+thoi gian song qua dai. Phien ban sua dung phai doc secret tu JWT_SECRET_KEY,
+kiem tra do dai toi thieu cua secret, dat Access Token het han sau 15 phut va ghi
+log khi token khong hop le hoac co dau hieu bi gia mao.
